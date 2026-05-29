@@ -33,6 +33,7 @@ export default function AddPatientPage() {
       if (res.ok) {
         showToast("Patient added successfully", "success");
         router.push("/doctor/patients");
+        router.refresh();
       } else {
         const data = await res.json();
         showToast(data.error || "Failed to add patient", "error");
