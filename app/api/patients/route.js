@@ -61,6 +61,22 @@ export async function POST(request) {
     });
 
     const db = await getDb();
+
+    // Prevent duplicate patients for the same doctor
+    const existingPatient = await db
+      .collection("patients")
+      .findOne({
+        doctorId: session.user.uid,
+        email: body.email.toLowerCase(),
+      });
+
+    if (existingPatient) {
+      return NextResponse.json(
+        { error: "Patient with this email is already in your list" },
+        { status: 409 }
+      );
+    }
+
     const result = await db.collection("patients").insertOne(patientData);
 
     // Automatically create a user account for the patient in the 'users' collection
