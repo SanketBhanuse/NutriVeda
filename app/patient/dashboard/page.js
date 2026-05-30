@@ -46,10 +46,21 @@ export default function PatientDashboardPage() {
       // 2. Fetch active diet chart
       const email = session.user.email;
       const chartRes = await fetch(`/api/diet-charts?patientEmail=${encodeURIComponent(email)}`);
+      let activeChart = null;
       if (chartRes.ok) {
         const chartsList = await chartRes.json();
         if (chartsList.length > 0) {
-          setChart(chartsList[0]);
+          activeChart = chartsList[0];
+          setChart(activeChart);
+        }
+      }
+
+      // 3. Fetch prescribing doctor info
+      if (activeChart?.doctorId) {
+        const doctorRes = await fetch(`/api/users/${activeChart.doctorId}/public`);
+        if (doctorRes.ok) {
+          const doctorData = await doctorRes.json();
+          setDoctor(doctorData);
         }
       }
     } catch (err) {
@@ -149,19 +160,23 @@ export default function PatientDashboardPage() {
         `Conditions: ${patient.conditions?.length ? patient.conditions.join(", ") : "None"}`
       ], 15, 54);
 
-      // System Metadata Info column (right side)
+      // Doctor / Prescription Info column (right side)
       doc.setFont("helvetica", "bold");
       doc.setTextColor(...darkColor);
-      doc.text("PRESCRIPTION METADATA", 130, 48);
+      doc.text("PRESCRIBING DOCTOR", 130, 48);
       
+      const docName = doctor ? `Dr. ${doctor.fullName}` : "Dr. Diet Consultant";
+      const docQual = doctor?.qualification || "Clinical Nutritionist";
+      const docSpec = doctor?.specialization || "Nutrition & Dietetics";
+
       doc.setFont("helvetica", "normal");
       doc.setTextColor(...mutedColor);
       doc.text([
+        docName,
+        docQual,
+        docSpec,
         `Chart ID: #${chart.id.slice(-6).toUpperCase()}`,
-        `Generated: ${new Date(chart.createdAt).toLocaleDateString()}`,
-        "Issued by: Registered Doctor",
-        "Clinical Source: NutriVeda AI Engine",
-        "HIPAA Status: Valid & Secure"
+        `Generated: ${new Date(chart.createdAt).toLocaleDateString()}`
       ], 130, 54);
 
       // Divider Line
@@ -385,7 +400,18 @@ export default function PatientDashboardPage() {
       {/* Diet Chart Section */}
       {chart ? (
         <div className="space-y-6">
-          <h2 className="text-lg font-bold text-slate-800">My Personalized Diet Plan</h2>
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+            <h2 className="text-lg font-bold text-slate-800">My Personalized Diet Plan</h2>
+            {doctor && (
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-teal-50 rounded-xl border border-teal-100">
+                <div className="w-6 h-6 rounded-full bg-teal-600 text-white flex items-center justify-center text-[10px] font-bold">{doctor.fullName?.[0]}</div>
+                <div>
+                  <p className="text-xs font-semibold text-teal-800">Dr. {doctor.fullName}</p>
+                  {doctor.specialization && <p className="text-[10px] text-teal-600">{doctor.specialization}</p>}
+                </div>
+              </div>
+            )}
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {mealTypes.map((mealType) => {
               const list = chart.dietPlan[mealType] || [];

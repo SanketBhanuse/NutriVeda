@@ -68,7 +68,12 @@ export default function SignUpPage() {
         const sessionData = await sessionRes.json();
         const actualRole = sessionData?.user?.role;
 
-        showToast(`Welcome ${fullName}!`, "success");
+        if (data.linkedRecords > 0) {
+          showToast(`🎉 Welcome ${fullName}! Your doctor's diet charts have been linked to your account.`, "success");
+        } else {
+          showToast(`Welcome ${fullName}!`, "success");
+        }
+
         if (actualRole === "doctor") {
           router.push("/doctor/dashboard");
         } else {

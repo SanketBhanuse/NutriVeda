@@ -58,8 +58,30 @@ export async function POST(request) {
 
     const user = { ...userData, _id: result.insertedId };
 
+    // Link any existing patient records and diet charts (created by doctors) to this new user
+    let linkedRecords = 0;
+    if (role === "patient") {
+      const userId = result.insertedId.toString();
+
+      const patientResult = await db.collection("patients").updateMany(
+        { email: email.toLowerCase() },
+        { $set: { userId } }
+      );
+      linkedRecords += patientResult.modifiedCount;
+
+      const chartResult = await db.collection("diet_charts").updateMany(
+        { patientEmail: email.toLowerCase() },
+        { $set: { userId } }
+      );
+      linkedRecords += chartResult.modifiedCount;
+    }
+
     return NextResponse.json(
-      { user: sanitizeUser(user), message: "Account created successfully" },
+      {
+        user: sanitizeUser(user),
+        message: "Account created successfully",
+        linkedRecords,
+      },
       { status: 201 }
     );
   } catch (error) {

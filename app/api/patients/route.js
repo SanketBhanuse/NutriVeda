@@ -3,8 +3,6 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { getDb } from "@/lib/mongodb";
 import { createPatient, formatPatient } from "@/lib/models/patient";
-import bcrypt from "bcryptjs";
-import { createUser } from "@/lib/models/user";
 
 // GET - List patients for the logged-in doctor
 export async function GET(request) {
@@ -78,23 +76,6 @@ export async function POST(request) {
     }
 
     const result = await db.collection("patients").insertOne(patientData);
-
-    // Automatically create a user account for the patient in the 'users' collection
-    // using their email as login and contactNumber as password
-    const existingUser = await db
-      .collection("users")
-      .findOne({ email: body.email.toLowerCase() });
-
-    if (!existingUser) {
-      const passwordHash = await bcrypt.hash(body.contactNumber.trim(), 12);
-      const userData = createUser({
-        fullName: body.name,
-        email: body.email,
-        passwordHash,
-        role: "patient",
-      });
-      await db.collection("users").insertOne(userData);
-    }
 
     const patient = { ...patientData, _id: result.insertedId };
 
